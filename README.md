@@ -10,6 +10,8 @@
 
 ScamShield AI is a full-stack forensic analysis web application built with **FastAPI**, **Google Gemini**, and **SQLite**. It evaluates suspicious emails, direct messages, and remote job listings in real time, returning a deterministic risk score (`0–100`), extracted social-engineering tactics, and actionable remediation guidance.
 
+**Live Deployment:** https://scam-shield-production-b30e9b58.up.railway.app
+
 ---
 
 ## Problem Statement
