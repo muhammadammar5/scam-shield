@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScamShield AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-6">
+    <div class="max-w-2xl mx-auto space-y-6">
+        <header class="text-center">
+            <h1 class="text-3xl font-bold text-emerald-400">ScamShield AI</h1>
+            <p class="text-slate-400 text-sm mt-1">Paste any suspicious email, WhatsApp text, or job offer for forensic analysis.</p>
+        </header>
+
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 space-y-4">
+            <textarea id="msgInput" rows="5" placeholder="Paste the suspicious message here..."
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg p-3 text-sm focus:outline-none focus:border-emerald-500"></textarea>
+            <button onclick="analyze()" id="scanBtn"
+                class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-2.5 rounded-lg transition">
+                Analyze Message
+            </button>
+        </div>
+
+        <div id="resultBox" class="hidden bg-slate-900 p-5 rounded-xl border border-slate-800 space-y-3">
+            <div class="flex justify-between items-center">
+                <span id="verdict" class="text-lg font-bold"></span>
+                <span id="score" class="px-3 py-1 rounded-full text-sm font-bold"></span>
+            </div>
+            <div>
+                <p class="text-xs uppercase text-slate-400 font-semibold">Detected Tactics</p>
+                <div id="tactics" class="flex flex-wrap gap-2 mt-1"></div>
+            </div>
+            <p id="advice" class="text-sm text-slate-300 border-t border-slate-800 pt-3"></p>
+        </div>
+
+        <div class="space-y-2">
+            <h2 class="text-sm uppercase text-slate-400 font-semibold">Recent Scans (Database)</h2>
+            <div id="historyList" class="space-y-2 text-sm"></div>
+        </div>
+    </div>
+
+    <script>
+        async function analyze() {
+            const msg = document.getElementById("msgInput").value;
+            const btn = document.getElementById("scanBtn");
+            btn.innerText = "Analyzing...";
+            btn.disabled = true;
+
+            try {
+                const res = await fetch("/analyze", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ message: msg })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail);
+
+                document.getElementById("resultBox").classList.remove("hidden");
+                document.getElementById("verdict").innerText = data.verdict;
+                const scoreEl = document.getElementById("score");
+                scoreEl.innerText = `Risk: ${data.risk_score}/100`;
+                scoreEl.className = data.risk_score > 60
+                    ? "px-3 py-1 rounded-full text-sm font-bold bg-red-500/20 text-red-400"
+                    : "px-3 py-1 rounded-full text-sm font-bold bg-emerald-500/20 text-emerald-400";
+
+                document.getElementById("tactics").innerHTML = data.tactics
+                    .map(t => `<span class="bg-slate-800 px-2.5 py-1 rounded text-xs text-amber-300">${t}</span>`)
+                    .join("");
+                document.getElementById("advice").innerText = data.advice;
+                loadHistory();
+            } catch (err) {
+                alert("Error: " + err.message);
+            } finally {
+                btn.innerText = "Analyze Message";
+                btn.disabled = false;
+            }
+        }
+
+        async function loadHistory() {
+            const res = await fetch("/history");
+            const data = await res.json();
+            document.getElementById("historyList").innerHTML = data.map(item => `
+                <div class="bg-slate-900/60 p-3 rounded-lg border border-slate-800 flex justify-between items-center">
+                    <span class="text-slate-300 truncate max-w-md">${item.snippet}</span>
+                    <span class="text-xs font-bold ${item.risk_score > 60 ? 'text-red-400' : 'text-emerald-400'}">${item.risk_score}/100</span>
+                </div>
+            `).join("");
+        }
+        loadHistory();
+    </script>
+</body>
+</html>
